@@ -5,7 +5,7 @@ import { prisma } from "../db/prisma";
 const router = Router();
 
 const createTaskSchema = z.object({
-  title: z.string().min(1).max(200),
+  summary: z.string().min(1).max(200),
   description: z.string().max(1000).optional(),
   status: z.enum(["todo", "in_progress", "done"]).optional().default("todo"),
   priority: z.enum(["low", "medium", "high"]).optional().default("medium"),
@@ -45,7 +45,7 @@ router.get("/", async (req, res, next) => {
       },
     });
 
-    res.json({ tasks });
+    res.json({ items: tasks });
   } catch (err) {
     next(err);
   }
@@ -53,11 +53,12 @@ router.get("/", async (req, res, next) => {
 
 router.post("/", async (req, res, next) => {
   try {
-    const payload = createTaskSchema.parse(req.body);
+    const { summary, ...rest } = createTaskSchema.parse(req.body);
     const task = await prisma.task.create({
       data: {
-        ...payload,
-        dueDate: payload.dueDate ? new Date(payload.dueDate) : null,
+        ...rest,
+        title: summary,
+        dueDate: rest.dueDate ? new Date(rest.dueDate) : null,
       },
       include: {
         assignee: { select: { id: true, name: true, email: true } },
